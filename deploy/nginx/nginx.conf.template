@@ -1,0 +1,61 @@
+# Dedicated nginx instance for the php-fpm run mode. deploy/server.sh renders
+# this template (__APP_ROOT__, __RUNTIME__, __NGINX_PREFIX__, __PORT__) into bench/.runtime/.
+# The server block is Laravel's documented nginx config.
+
+worker_processes auto;
+pid __RUNTIME__/nginx.pid;
+error_log __RUNTIME__/nginx-error.log error;
+
+events {
+    worker_connections 4096;
+}
+
+http {
+    include       __NGINX_PREFIX__/mime.types;
+    default_type  application/octet-stream;
+
+    access_log off;
+    sendfile on;
+    tcp_nopush on;
+    keepalive_timeout 65;
+    # Default is 1000; raised so oha's keep-alive connections aren't recycled mid-run.
+    keepalive_requests 100000;
+
+    client_body_temp_path __RUNTIME__/client_body;
+    fastcgi_temp_path     __RUNTIME__/fastcgi;
+    proxy_temp_path       __RUNTIME__/proxy;
+    scgi_temp_path        __RUNTIME__/scgi;
+    uwsgi_temp_path       __RUNTIME__/uwsgi;
+
+    server {
+        listen 127.0.0.1:__PORT__;
+        server_name _;
+        root __APP_ROOT__/public;
+
+        add_header X-Frame-Options "SAMEORIGIN";
+        add_header X-Content-Type-Options "nosniff";
+
+        index index.php;
+        charset utf-8;
+
+        location / {
+            try_files $uri $uri/ /index.php?$query_string;
+        }
+
+        location = /favicon.ico { access_log off; log_not_found off; }
+        location = /robots.txt  { access_log off; log_not_found off; }
+
+        error_page 404 /index.php;
+
+        location ~ ^/index\.php(/|$) {
+            fastcgi_pass unix:__RUNTIME__/php-fpm.sock;
+            fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
+            include __NGINX_PREFIX__/fastcgi_params;
+            fastcgi_hide_header X-Powered-By;
+        }
+
+        location ~ /\.(?!well-known).* {
+            deny all;
+        }
+    }
+}

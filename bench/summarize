@@ -1,0 +1,205 @@
+#!/usr/bin/env php
+<?php
+
+/**
+ * Summarize oha results.
+ *
+ *   bench/summarize [results_dir]
+ *
+ * Reads   bench/results/<mode>/<endpoint>-c<concurrency>-run<n>.json   (oha --output-format json)
+ *         bench/results/<mode>/<endpoint>-c<concurrency>-run<n>.rss.json (peak RSS sampler)
+ *         bench/results/<mode>/meta.json                                 (startup, size, LOC)
+ * Writes  bench/results/summary.csv         one row per run
+ *         bench/results/summary_median.csv  median of the runs per mode/endpoint/concurrency
+ *         bench/results/summary.md          both tables + per-mode facts, human readable
+ *
+ * success_rate is computed here, NOT taken from oha: oha counts every HTTP response
+ * (including 4xx/5xx) as a "success". A request only succeeds if it got the endpoint's
+ * expected status (201 for products-post, 200 otherwise); transport errors and other
+ * statuses are failures. Every run below 100% is flagged in the `flag` column.
+ */
+$resultsDir = rtrim($argv[1] ?? __DIR__.'/results', '/');
+
+$endpointOrder = ['hello' => 0, 'products-get' => 1, 'products-post' => 2];
+
+function expectedStatus(string $endpoint): int
+{
+    return $endpoint === 'products-post' ? 201 : 200;
+}
+
+/**
+ * @param  list<float|null>  $values
+ */
+function median(array $values): ?float
+{
+    $values = array_values(array_filter($values, fn ($value) => $value !== null));
+    if ($values === []) {
+        return null;
+    }
+    sort($values);
+    $count = count($values);
+
+    return $count % 2 ? $values[intdiv($count, 2)] : ($values[$count / 2 - 1] + $values[$count / 2]) / 2;
+}
+
+function fmt(?float $value, int $decimals): string
+{
+    return $value === null ? '' : number_format($value, $decimals, '.', '');
+}
+
+/**
+ * @param  list<string>  $header
+ * @param  list<list<string|int>>  $table
+ */
+function writeCsv(string $path, array $header, array $table): void
+{
+    $handle = fopen($path, 'w');
+    fputcsv($handle, $header, escape: '');
+    foreach ($table as $row) {
+        fputcsv($handle, $row, escape: '');
+    }
+    fclose($handle);
+}
+
+/**
+ * @param  list<string>  $header
+ * @param  list<list<string|int>>  $table
+ */
+function markdownTable(array $header, array $table): string
+{
+    $out = '| '.implode(' | ', $header)." |\n|".str_repeat('---|', count($header))."\n";
+    foreach ($table as $row) {
+        $out .= '| '.implode(' | ', array_map(fn ($cell) => str_replace('|', '/', (string) $cell), $row))." |\n";
+    }
+
+    return $out;
+}
+
+// ------------------------------------------------------------------ read runs
+$rows = [];
+
+foreach (glob("$resultsDir/*/*-c*-run*.json") as $file) {
+    if (str_ends_with($file, '.rss.json')) {
+        continue;
+    }
+    if (! preg_match('#^(.+)-c(\d+)-run(\d+)\.json$#', basename($file), $m)) {
+        continue;
+    }
+    [, $endpoint, $concurrency, $run] = $m;
+    $mode = basename(dirname($file));
+
+    $data = json_decode((string) file_get_contents($file), true);
+    if (! is_array($data) || ! isset($data['summary'])) {
+        fwrite(STDERR, "skipping unreadable result: $file\n");
+
+        continue;
+    }
+
+    $statuses = $data['statusCodeDistribution'] ?? [];
+    $errors = $data['errorDistribution'] ?? [];
+    $total = array_sum($statuses) + array_sum($errors);
+    $good = (int) ($statuses[(string) expectedStatus($endpoint)] ?? 0);
+    $successRate = $total > 0 ? $good / $total : 0.0;
+
+    $problems = [];
+    foreach ($statuses as $code => $count) {
+        if ((int) $code !== expectedStatus($endpoint)) {
+            $problems[] = "HTTP $code x$count";
+        }
+    }
+    foreach ($errors as $message => $count) {
+        $problems[] = "$message x$count";
+    }
+
+    $rss = json_decode((string) @file_get_contents(substr($file, 0, -5).'.rss.json'), true);
+
+    $rows[] = [
+        'mode' => $mode,
+        'endpoint' => $endpoint,
+        'concurrency' => (int) $concurrency,
+        'run' => (int) $run,
+        'requests_per_sec' => (float) $data['summary']['requestsPerSec'],
+        'p50_ms' => (float) ($data['latencyPercentiles']['p50'] ?? 0) * 1000,
+        'p99_ms' => (float) ($data['latencyPercentiles']['p99'] ?? 0) * 1000,
+        'success_rate' => $successRate,
+        'peak_rss_mb' => isset($rss['peak_rss_kb']) ? $rss['peak_rss_kb'] / 1024 : null,
+        'flag' => $successRate < 1.0 ? 'SUCCESS<100%: '.($problems ? implode('; ', $problems) : 'no responses') : '',
+    ];
+}
+
+if ($rows === []) {
+    fwrite(STDERR, "No result files found in $resultsDir\n");
+    exit(1);
+}
+
+$sortKey = fn (array $r): array => [$r['mode'], $endpointOrder[$r['endpoint']] ?? 99, $r['endpoint'], $r['concurrency'], $r['run']];
+usort($rows, fn (array $a, array $b): int => $sortKey($a) <=> $sortKey($b));
+
+// ------------------------------------------------------------------ per run
+$runColumns = ['mode', 'endpoint', 'concurrency', 'run', 'requests_per_sec', 'p50_ms', 'p99_ms', 'success_rate', 'peak_rss_mb', 'flag'];
+$runTable = [];
+foreach ($rows as $r) {
+    $runTable[] = [
+        $r['mode'], $r['endpoint'], $r['concurrency'], $r['run'],
+        fmt($r['requests_per_sec'], 1), fmt($r['p50_ms'], 3), fmt($r['p99_ms'], 3),
+        fmt($r['success_rate'] * 100, 3), fmt($r['peak_rss_mb'], 1), $r['flag'],
+    ];
+}
+
+// ------------------------------------------------------------------ medians
+$groups = [];
+foreach ($rows as $r) {
+    $groups[$r['mode'].'|'.$r['endpoint'].'|'.$r['concurrency']][] = $r;
+}
+
+$medianColumns = ['mode', 'endpoint', 'concurrency', 'runs', 'requests_per_sec', 'p50_ms', 'p99_ms', 'success_rate', 'peak_rss_mb', 'flag'];
+$medianTable = [];
+foreach ($groups as $group) {
+    $flagged = array_filter($group, fn ($r) => $r['flag'] !== '');
+    $medianTable[] = [
+        $group[0]['mode'], $group[0]['endpoint'], $group[0]['concurrency'], count($group),
+        fmt(median(array_column($group, 'requests_per_sec')), 1),
+        fmt(median(array_column($group, 'p50_ms')), 3),
+        fmt(median(array_column($group, 'p99_ms')), 3),
+        fmt(median(array_column($group, 'success_rate')) * 100, 3),
+        fmt(median(array_column($group, 'peak_rss_mb')), 1),
+        $flagged ? sprintf('FLAGGED: %d/%d runs below 100%% success', count($flagged), count($group)) : '',
+    ];
+}
+
+writeCsv("$resultsDir/summary.csv", $runColumns, $runTable);
+writeCsv("$resultsDir/summary_median.csv", $medianColumns, $medianTable);
+
+// ------------------------------------------------------------------ per-mode facts
+$facts = [];
+foreach (glob("$resultsDir/*/meta.json") as $metaFile) {
+    $meta = json_decode((string) file_get_contents($metaFile), true) ?: [];
+    $facts[] = [
+        $meta['mode'] ?? basename(dirname($metaFile)),
+        (string) ($meta['startup_ms'] ?? 'n/a'),
+        $meta['deploy_size_human'] ?? '',
+        (string) ($meta['app_loc'] ?? ''),
+        $meta['php_runtime'] ?? '',
+    ];
+}
+
+$flaggedRuns = array_filter($rows, fn ($r) => $r['flag'] !== '');
+
+$md = "# Benchmark summary\n\n";
+if ($flaggedRuns) {
+    $md .= sprintf("> **WARNING: %d run(s) had a success rate below 100%%. See the `flag` column.**\n\n", count($flaggedRuns));
+}
+$md .= "success_rate is % of requests that got the expected status (200, or 201 for POST). Latencies in ms, RSS in MB.\n\n";
+$md .= "## Median of runs\n\n".markdownTable($medianColumns, $medianTable);
+if ($facts) {
+    $md .= "\n## Per-mode facts\n\n".markdownTable(['mode', 'startup_ms', 'deploy_size', 'app_loc', 'runtime'], $facts);
+}
+$md .= "\n## All runs\n\n".markdownTable($runColumns, $runTable);
+file_put_contents("$resultsDir/summary.md", $md);
+
+echo $md;
+echo "\nWrote $resultsDir/summary.csv, summary_median.csv, summary.md\n";
+
+if ($flaggedRuns) {
+    fwrite(STDERR, sprintf("\nWARNING: %d run(s) below 100%% success rate - see the flag column.\n", count($flaggedRuns)));
+}
