@@ -24,23 +24,33 @@ success_rate is % of requests that got the expected status (200, or 201 for POST
 | octane | products-post | 10 | 3 | 7212.7 | 1.330 | 1.914 | 100.000 | 263.9 |  |
 | octane | products-post | 50 | 3 | 7918.1 | 5.168 | 24.309 | 100.000 | 263.9 |  |
 | octane | products-post | 100 | 3 | 8033.1 | 10.093 | 48.406 | 100.000 | 264.0 |  |
-| rust | hello | 10 | 3 | 84041.5 | 0.115 | 0.187 | 100.000 | 33.0 |  |
-| rust | hello | 50 | 3 | 148459.8 | 0.327 | 0.615 | 100.000 | 40.2 |  |
-| rust | hello | 100 | 3 | 156194.6 | 0.621 | 1.244 | 100.000 | 43.1 |  |
-| rust | products-get | 10 | 3 | 37388.5 | 0.257 | 0.413 | 100.000 | 52.9 |  |
-| rust | products-get | 50 | 3 | 33716.4 | 1.069 | 26.452 | 100.000 | 65.8 |  |
-| rust | products-get | 100 | 3 | 31932.5 | 2.189 | 32.650 | 100.000 | 83.3 |  |
-| rust | products-post | 10 | 3 | 13972.2 | 0.511 | 7.389 | 100.000 | 83.9 |  |
-| rust | products-post | 50 | 3 | 13563.9 | 2.343 | 24.235 | 100.000 | 84.6 |  |
-| rust | products-post | 100 | 3 | 14292.3 | 4.604 | 56.562 | 100.000 | 85.7 |  |
+| rust-release | hello | 10 | 3 | 84440.3 | 0.114 | 0.187 | 100.000 | 31.9 |  |
+| rust-release | hello | 50 | 3 | 148682.2 | 0.327 | 0.579 | 100.000 | 39.1 |  |
+| rust-release | hello | 100 | 3 | 156020.1 | 0.622 | 1.247 | 100.000 | 42.8 |  |
+| rust-release | products-get | 10 | 3 | 31583.2 | 0.274 | 0.582 | 100.000 | 54.5 |  |
+| rust-release | products-get | 50 | 3 | 29935.9 | 1.256 | 23.227 | 100.000 | 57.0 |  |
+| rust-release | products-get | 100 | 3 | 30072.8 | 2.538 | 26.049 | 100.000 | 81.6 |  |
+| rust-release | products-post | 10 | 3 | 13157.4 | 0.522 | 4.979 | 100.000 | 81.4 |  |
+| rust-release | products-post | 50 | 3 | 15142.1 | 2.363 | 24.089 | 100.000 | 79.6 |  |
+| rust-release | products-post | 100 | 3 | 16151.1 | 4.804 | 54.373 | 100.000 | 79.7 |  |
+| rust-release-pool | hello | 10 | 3 | 85035.5 | 0.114 | 0.182 | 100.000 | 31.6 |  |
+| rust-release-pool | hello | 50 | 3 | 147827.4 | 0.329 | 0.604 | 100.000 | 39.0 |  |
+| rust-release-pool | hello | 100 | 3 | 154611.0 | 0.625 | 1.300 | 100.000 | 43.3 |  |
+| rust-release-pool | products-get | 10 | 3 | 33586.6 | 0.266 | 0.420 | 100.000 | 53.2 |  |
+| rust-release-pool | products-get | 50 | 3 | 29557.4 | 0.997 | 30.067 | 100.000 | 64.7 |  |
+| rust-release-pool | products-get | 100 | 3 | 29167.4 | 2.044 | 31.108 | 100.000 | 72.3 |  |
+| rust-release-pool | products-post | 10 | 3 | 18511.9 | 0.473 | 1.797 | 100.000 | 73.1 |  |
+| rust-release-pool | products-post | 50 | 3 | 21609.7 | 1.496 | 8.792 | 100.000 | 74.0 |  |
+| rust-release-pool | products-post | 100 | 3 | 22720.3 | 3.287 | 21.325 | 100.000 | 74.8 |  |
 
 ## Per-mode facts
 
-| mode | startup_ms | deploy_size | app_loc | runtime |
-|---|---|---|---|---|
-| fpm | 161 | 268M | 571 | PHP 8.6.0 (fpm-fcgi) (built: Nov 24 2026 11:12:27) (NTS clang 17.0.0) |
-| octane | 412 | 268M | 571 | FrankenPHP v1.14.0 PHP 8.6.0 Caddy v2.11.9 h1:bhZtcRKQOq0fuLvEgCdPYvUxXyGn9kzjG4lh2332DTE= |
-| rust | 801 | 58M | 430 | laravel serve (release-optimized dev profile), laravel-rust 0.1.3, rustc 1.100.1 (20ddd0171 2026-11-25) |
+| mode | startup_ms | deploy_size | app_loc | db_pool | clean_build_s | runtime |
+|---|---|---|---|---|---|---|
+| fpm | 161 | 268M | 571 |  |  | PHP 8.6.0 (fpm-fcgi) (built: Nov 24 2026 11:12:27) (NTS clang 17.0.0) |
+| octane | 412 | 268M | 571 |  |  | FrankenPHP v1.14.0 PHP 8.6.0 Caddy v2.11.9 h1:bhZtcRKQOq0fuLvEgCdPYvUxXyGn9kzjG4lh2332DTE= |
+| rust-release | 629 | 57M | 430 | 10 | 52.22 | release binary (cargo build --release), DB pool 10, laravel-rust 0.1.3, rustc 1.100.1 (20ddd0171 2026-11-25) |
+| rust-release-pool | 890 | 57M | 430 | 100 | 52.22 | release binary (cargo build --release), DB pool 100, laravel-rust 0.1.3, rustc 1.100.1 (20ddd0171 2026-11-25) |
 
 ## All runs
 
@@ -100,30 +110,57 @@ success_rate is % of requests that got the expected status (200, or 201 for POST
 | octane | products-post | 100 | 1 | 8034.9 | 10.018 | 47.603 | 100.000 | 264.0 |  |
 | octane | products-post | 100 | 2 | 8033.1 | 10.131 | 48.406 | 100.000 | 264.0 |  |
 | octane | products-post | 100 | 3 | 7640.2 | 10.093 | 64.714 | 100.000 | 264.0 |  |
-| rust | hello | 10 | 1 | 84041.5 | 0.115 | 0.187 | 100.000 | 32.3 |  |
-| rust | hello | 10 | 2 | 83899.9 | 0.115 | 0.188 | 100.000 | 33.0 |  |
-| rust | hello | 10 | 3 | 84833.5 | 0.114 | 0.184 | 100.000 | 33.5 |  |
-| rust | hello | 50 | 1 | 148459.8 | 0.327 | 0.595 | 100.000 | 39.7 |  |
-| rust | hello | 50 | 2 | 149297.9 | 0.325 | 0.615 | 100.000 | 40.2 |  |
-| rust | hello | 50 | 3 | 147915.2 | 0.327 | 0.618 | 100.000 | 40.4 |  |
-| rust | hello | 100 | 1 | 156194.6 | 0.622 | 1.234 | 100.000 | 42.3 |  |
-| rust | hello | 100 | 2 | 156622.5 | 0.620 | 1.244 | 100.000 | 43.1 |  |
-| rust | hello | 100 | 3 | 155522.9 | 0.621 | 1.296 | 100.000 | 43.3 |  |
-| rust | products-get | 10 | 1 | 36165.2 | 0.261 | 0.444 | 100.000 | 52.5 |  |
-| rust | products-get | 10 | 2 | 38002.1 | 0.254 | 0.389 | 100.000 | 52.9 |  |
-| rust | products-get | 10 | 3 | 37388.5 | 0.257 | 0.413 | 100.000 | 53.2 |  |
-| rust | products-get | 50 | 1 | 34235.9 | 1.069 | 26.454 | 100.000 | 64.6 |  |
-| rust | products-get | 50 | 2 | 33599.9 | 1.069 | 26.452 | 100.000 | 65.8 |  |
-| rust | products-get | 50 | 3 | 33716.4 | 1.076 | 25.971 | 100.000 | 66.3 |  |
-| rust | products-get | 100 | 1 | 31990.7 | 2.163 | 32.985 | 100.000 | 79.2 |  |
-| rust | products-get | 100 | 2 | 31932.5 | 2.189 | 32.650 | 100.000 | 83.3 |  |
-| rust | products-get | 100 | 3 | 31746.9 | 2.190 | 32.585 | 100.000 | 83.6 |  |
-| rust | products-post | 10 | 1 | 16831.5 | 0.517 | 1.446 | 100.000 | 83.9 |  |
-| rust | products-post | 10 | 2 | 13972.2 | 0.511 | 7.389 | 100.000 | 83.9 |  |
-| rust | products-post | 10 | 3 | 13502.0 | 0.511 | 7.835 | 100.000 | 83.9 |  |
-| rust | products-post | 50 | 1 | 13563.9 | 2.348 | 24.235 | 100.000 | 84.6 |  |
-| rust | products-post | 50 | 2 | 17875.8 | 2.185 | 12.598 | 100.000 | 84.6 |  |
-| rust | products-post | 50 | 3 | 12998.2 | 2.343 | 31.940 | 100.000 | 84.7 |  |
-| rust | products-post | 100 | 1 | 15322.7 | 4.604 | 56.562 | 100.000 | 85.1 |  |
-| rust | products-post | 100 | 2 | 14092.3 | 4.700 | 71.185 | 100.000 | 85.7 |  |
-| rust | products-post | 100 | 3 | 14292.3 | 4.601 | 56.405 | 100.000 | 85.8 |  |
+| rust-release | hello | 10 | 1 | 85262.4 | 0.113 | 0.183 | 100.000 | 31.7 |  |
+| rust-release | hello | 10 | 2 | 84440.3 | 0.114 | 0.187 | 100.000 | 31.9 |  |
+| rust-release | hello | 10 | 3 | 82625.3 | 0.116 | 0.202 | 100.000 | 32.2 |  |
+| rust-release | hello | 50 | 1 | 148280.5 | 0.329 | 0.578 | 100.000 | 38.9 |  |
+| rust-release | hello | 50 | 2 | 148682.2 | 0.327 | 0.582 | 100.000 | 39.1 |  |
+| rust-release | hello | 50 | 3 | 149934.9 | 0.324 | 0.579 | 100.000 | 39.2 |  |
+| rust-release | hello | 100 | 1 | 156020.1 | 0.622 | 1.247 | 100.000 | 42.6 |  |
+| rust-release | hello | 100 | 2 | 157306.1 | 0.621 | 1.193 | 100.000 | 42.8 |  |
+| rust-release | hello | 100 | 3 | 155455.5 | 0.623 | 1.263 | 100.000 | 43.0 |  |
+| rust-release | products-get | 10 | 1 | 32695.8 | 0.270 | 0.464 | 100.000 | 53.7 |  |
+| rust-release | products-get | 10 | 2 | 31583.2 | 0.274 | 0.582 | 100.000 | 54.5 |  |
+| rust-release | products-get | 10 | 3 | 31319.5 | 0.275 | 0.585 | 100.000 | 55.3 |  |
+| rust-release | products-get | 50 | 1 | 30497.1 | 1.252 | 20.813 | 100.000 | 62.5 |  |
+| rust-release | products-get | 50 | 2 | 29441.2 | 1.259 | 24.461 | 100.000 | 56.3 |  |
+| rust-release | products-get | 50 | 3 | 29935.9 | 1.256 | 23.227 | 100.000 | 57.0 |  |
+| rust-release | products-get | 100 | 1 | 28854.6 | 2.597 | 25.504 | 100.000 | 78.8 |  |
+| rust-release | products-get | 100 | 2 | 30193.5 | 2.538 | 26.294 | 100.000 | 81.6 |  |
+| rust-release | products-get | 100 | 3 | 30072.8 | 2.535 | 26.049 | 100.000 | 82.5 |  |
+| rust-release | products-post | 10 | 1 | 12700.0 | 0.528 | 4.979 | 100.000 | 82.2 |  |
+| rust-release | products-post | 10 | 2 | 13157.4 | 0.518 | 7.176 | 100.000 | 81.4 |  |
+| rust-release | products-post | 10 | 3 | 13730.2 | 0.522 | 4.510 | 100.000 | 81.4 |  |
+| rust-release | products-post | 50 | 1 | 16680.0 | 2.326 | 24.089 | 100.000 | 82.1 |  |
+| rust-release | products-post | 50 | 2 | 14210.1 | 2.363 | 24.070 | 100.000 | 79.6 |  |
+| rust-release | products-post | 50 | 3 | 15142.1 | 2.392 | 24.280 | 100.000 | 73.7 |  |
+| rust-release | products-post | 100 | 1 | 16151.1 | 4.804 | 54.373 | 100.000 | 78.9 |  |
+| rust-release | products-post | 100 | 2 | 12390.7 | 4.853 | 56.941 | 100.000 | 79.7 |  |
+| rust-release | products-post | 100 | 3 | 16834.2 | 4.729 | 46.230 | 100.000 | 80.0 |  |
+| rust-release-pool | hello | 10 | 1 | 85263.0 | 0.114 | 0.181 | 100.000 | 31.3 |  |
+| rust-release-pool | hello | 10 | 2 | 82750.8 | 0.116 | 0.196 | 100.000 | 31.6 |  |
+| rust-release-pool | hello | 10 | 3 | 85035.5 | 0.114 | 0.182 | 100.000 | 31.7 |  |
+| rust-release-pool | hello | 50 | 1 | 147429.6 | 0.329 | 0.604 | 100.000 | 38.7 |  |
+| rust-release-pool | hello | 50 | 2 | 147827.4 | 0.328 | 0.607 | 100.000 | 39.0 |  |
+| rust-release-pool | hello | 50 | 3 | 147981.6 | 0.329 | 0.582 | 100.000 | 39.2 |  |
+| rust-release-pool | hello | 100 | 1 | 155530.4 | 0.626 | 1.233 | 100.000 | 42.8 |  |
+| rust-release-pool | hello | 100 | 2 | 153947.4 | 0.625 | 1.327 | 100.000 | 43.3 |  |
+| rust-release-pool | hello | 100 | 3 | 154611.0 | 0.625 | 1.300 | 100.000 | 43.4 |  |
+| rust-release-pool | products-get | 10 | 1 | 34318.5 | 0.266 | 0.414 | 100.000 | 52.8 |  |
+| rust-release-pool | products-get | 10 | 2 | 33586.6 | 0.266 | 0.423 | 100.000 | 53.2 |  |
+| rust-release-pool | products-get | 10 | 3 | 33280.4 | 0.267 | 0.420 | 100.000 | 53.9 |  |
+| rust-release-pool | products-get | 50 | 1 | 30366.7 | 0.997 | 27.408 | 100.000 | 63.3 |  |
+| rust-release-pool | products-get | 50 | 2 | 29557.4 | 0.952 | 30.067 | 100.000 | 64.7 |  |
+| rust-release-pool | products-get | 50 | 3 | 29116.0 | 1.054 | 30.714 | 100.000 | 65.1 |  |
+| rust-release-pool | products-get | 100 | 1 | 28947.3 | 2.044 | 31.065 | 100.000 | 71.3 |  |
+| rust-release-pool | products-get | 100 | 2 | 29171.3 | 2.083 | 31.108 | 100.000 | 72.3 |  |
+| rust-release-pool | products-get | 100 | 3 | 29167.4 | 1.978 | 31.284 | 100.000 | 72.8 |  |
+| rust-release-pool | products-post | 10 | 1 | 19893.0 | 0.467 | 0.760 | 100.000 | 73.1 |  |
+| rust-release-pool | products-post | 10 | 2 | 18511.9 | 0.473 | 1.797 | 100.000 | 73.1 |  |
+| rust-release-pool | products-post | 10 | 3 | 12688.2 | 0.514 | 7.453 | 100.000 | 73.1 |  |
+| rust-release-pool | products-post | 50 | 1 | 23315.6 | 1.492 | 8.625 | 100.000 | 74.0 |  |
+| rust-release-pool | products-post | 50 | 2 | 21609.7 | 1.496 | 9.337 | 100.000 | 74.0 |  |
+| rust-release-pool | products-post | 50 | 3 | 21217.5 | 1.595 | 8.792 | 100.000 | 74.0 |  |
+| rust-release-pool | products-post | 100 | 1 | 19715.4 | 3.278 | 17.413 | 100.000 | 74.5 |  |
+| rust-release-pool | products-post | 100 | 2 | 23061.0 | 3.287 | 21.811 | 100.000 | 74.8 |  |
+| rust-release-pool | products-post | 100 | 3 | 22720.3 | 3.299 | 21.325 | 100.000 | 74.9 |  |

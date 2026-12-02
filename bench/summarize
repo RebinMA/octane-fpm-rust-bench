@@ -22,6 +22,8 @@ $resultsDir = rtrim($argv[1] ?? __DIR__.'/results', '/');
 
 $endpointOrder = ['hello' => 0, 'products-get' => 1, 'products-post' => 2];
 
+$modeOrder = ['fpm' => 0, 'octane' => 1, 'rust-release' => 2, 'rust-release-pool' => 3];
+
 function expectedStatus(string $endpoint): int
 {
     return $endpoint === 'products-post' ? 201 : 200;
@@ -132,7 +134,7 @@ if ($rows === []) {
     exit(1);
 }
 
-$sortKey = fn (array $r): array => [$r['mode'], $endpointOrder[$r['endpoint']] ?? 99, $r['endpoint'], $r['concurrency'], $r['run']];
+$sortKey = fn (array $r): array => [$modeOrder[$r['mode']] ?? 99, $r['mode'], $endpointOrder[$r['endpoint']] ?? 99, $r['endpoint'], $r['concurrency'], $r['run']];
 usort($rows, fn (array $a, array $b): int => $sortKey($a) <=> $sortKey($b));
 
 // ------------------------------------------------------------------ per run
@@ -179,9 +181,13 @@ foreach (glob("$resultsDir/*/meta.json") as $metaFile) {
         (string) ($meta['startup_ms'] ?? 'n/a'),
         $meta['deploy_size_human'] ?? '',
         (string) ($meta['app_loc'] ?? ''),
+        isset($meta['db_max_connections']) ? (string) $meta['db_max_connections'] : '',
+        isset($meta['clean_release_build_s']) ? (string) $meta['clean_release_build_s'] : '',
         $meta['php_runtime'] ?? '',
     ];
 }
+
+usort($facts, fn (array $a, array $b): int => [$modeOrder[$a[0]] ?? 99, $a[0]] <=> [$modeOrder[$b[0]] ?? 99, $b[0]]);
 
 $flaggedRuns = array_filter($rows, fn ($r) => $r['flag'] !== '');
 
@@ -192,7 +198,7 @@ if ($flaggedRuns) {
 $md .= "success_rate is % of requests that got the expected status (200, or 201 for POST). Latencies in ms, RSS in MB.\n\n";
 $md .= "## Median of runs\n\n".markdownTable($medianColumns, $medianTable);
 if ($facts) {
-    $md .= "\n## Per-mode facts\n\n".markdownTable(['mode', 'startup_ms', 'deploy_size', 'app_loc', 'runtime'], $facts);
+    $md .= "\n## Per-mode facts\n\n".markdownTable(['mode', 'startup_ms', 'deploy_size', 'app_loc', 'db_pool', 'clean_build_s', 'runtime'], $facts);
 }
 $md .= "\n## All runs\n\n".markdownTable($runColumns, $runTable);
 file_put_contents("$resultsDir/summary.md", $md);

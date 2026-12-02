@@ -6,10 +6,9 @@
 # Modes:
 #   fpm     nginx (127.0.0.1:${BENCH_PORT:-8080}) -> php-fpm (static pool, 2 x cores) over a unix socket
 #   octane  Laravel Octane + FrankenPHP (127.0.0.1:${BENCH_PORT:-8000}), --workers = cores
-#   rust    Laravel for Rust via `laravel serve` (127.0.0.1:${BENCH_PORT:-8000}), env from deploy/rust/bench.env.
-#           `laravel serve` builds with Cargo's dev profile; rust_env overrides that profile with
-#           release settings so the served binary is optimized. Run `server.sh rust build` first
-#           so the compile isn't counted as startup time (bench/run.sh does this).
+#   rust-release       Laravel for Rust release binary (`cargo build --release`), run directly from
+#                      target/release/ on 127.0.0.1:${BENCH_PORT:-8000}; env from deploy/rust/bench.env
+#   rust-release-pool  The same, with DB_MAX_CONNECTIONS=100 (framework default: 10)
 #
 # `pids` prints the PIDs whose RSS counts as "server memory" (php-fpm master +
 # workers, the FrankenPHP process, or the Rust binary). `pids-extra` prints helper
@@ -27,35 +26,23 @@ PHP_FPM_BIN="${PHP_FPM_BIN:-$HOME/Library/Application Support/Herd/bin/php86-fpm
 NGINX_BIN="${NGINX_BIN:-/opt/homebrew/bin/nginx}"
 NGINX_PREFIX="${NGINX_PREFIX:-/opt/homebrew/etc/nginx}"
 RUST_APP="${RUST_APP:-$(cd "$APP_ROOT/.." && pwd)/laravel-rust-api}"
-LARAVEL_CLI="${LARAVEL_CLI:-$HOME/.laravel/bin/laravel}"
+RUST_BIN="${RUST_BIN:-$RUST_APP/target/release/laravel-rust-api}"
 
 # Same OPcache/ini overrides for every PHP SAPI.
 export PHP_INI_SCAN_DIR="$APP_ROOT/deploy/php/conf.d"
 
 mkdir -p "$RUNTIME"
 
-mode="${1:?usage: server.sh <fpm|octane|rust> <build|start|stop|pids|pids-extra|status>}"
-cmd="${2:?usage: server.sh <fpm|octane|rust> <build|start|stop|pids|pids-extra|status>}"
+mode="${1:?usage: server.sh <fpm|octane|rust-release|rust-release-pool> <build|start|stop|pids|pids-extra|status>}"
+cmd="${2:?usage: server.sh <fpm|octane|rust-release|rust-release-pool> <build|start|stop|pids|pids-extra|status>}"
 
 fpm_master_pid() { [[ -f "$RUNTIME/php-fpm.pid" ]] && cat "$RUNTIME/php-fpm.pid" || true; }
 nginx_master_pid() { [[ -f "$RUNTIME/nginx.pid" ]] && cat "$RUNTIME/nginx.pid" || true; }
 alive() { [[ -n "${1:-}" ]] && kill -0 "$1" 2>/dev/null; }
 
-# Release-equivalent settings for the dev profile `laravel serve` builds with (cargo's
-# release defaults), in a separate target dir so the developer's debug build is untouched.
-rust_env() {
-    export CARGO_TARGET_DIR="$RUST_APP/target/bench"
-    export CARGO_PROFILE_DEV_OPT_LEVEL=3
-    export CARGO_PROFILE_DEV_DEBUG=false
-    export CARGO_PROFILE_DEV_DEBUG_ASSERTIONS=false
-    export CARGO_PROFILE_DEV_OVERFLOW_CHECKS=false
-    export CARGO_PROFILE_DEV_INCREMENTAL=false
-    export CARGO_PROFILE_DEV_CODEGEN_UNITS=16
-}
-
 build() {
     case "$mode" in
-        rust) (cd "$RUST_APP" && rust_env && cargo build --quiet) ;;
+        rust-release|rust-release-pool) (cd "$RUST_APP" && cargo build --release --quiet) ;;
         *) ;;
     esac
 }
@@ -77,15 +64,18 @@ start() {
                 --server=frankenphp --host=127.0.0.1 --port="${BENCH_PORT:-8000}" --workers="$CORES" \
                 > "$RUNTIME/octane.log" 2>&1 & echo $! > "$RUNTIME/octane.pid")
             ;;
-        rust)
+        rust-release|rust-release-pool)
+            [[ -x "$RUST_BIN" ]] || { echo "missing $RUST_BIN - run: deploy/server.sh $mode build" >&2; exit 1; }
             (
                 cd "$RUST_APP"
-                rust_env
                 set -a
                 . "$APP_ROOT/deploy/rust/bench.env"
                 APP_URL="http://127.0.0.1:${BENCH_PORT:-8000}"
+                SERVER_HOST=127.0.0.1
+                SERVER_PORT="${BENCH_PORT:-8000}"
+                if [[ "$mode" == rust-release-pool ]]; then DB_MAX_CONNECTIONS=100; fi
                 set +a
-                exec nohup "$LARAVEL_CLI" serve --host 127.0.0.1 --port "${BENCH_PORT:-8000}" > "$RUNTIME/rust.log" 2>&1
+                exec "$RUST_BIN" > "$RUNTIME/rust.log" 2>&1
             ) &
             echo $! > "$RUNTIME/rust.pid"
             ;;
@@ -111,12 +101,12 @@ stop() {
             pkill -f "$APP_ROOT/frankenphp run" 2>/dev/null || true
             rm -f "$RUNTIME/octane.pid"
             ;;
-        rust)
+        rust-release|rust-release-pool)
             local r; r="$(cat "$RUNTIME/rust.pid" 2>/dev/null || true)"
             alive "$r" && kill -TERM "$r" || true
             for _ in $(seq 1 100); do alive "$r" || break; sleep 0.1; done
             alive "$r" && kill -KILL "$r" || true
-            pkill -f "$RUST_APP/target/bench/debug/" 2>/dev/null || true
+            pkill -f "$RUST_BIN" 2>/dev/null || true
             rm -f "$RUNTIME/rust.pid"
             ;;
         *) echo "unknown mode: $mode" >&2; exit 2 ;;
@@ -132,8 +122,9 @@ pids() {
         octane)
             pgrep -f "$APP_ROOT/frankenphp run" || true
             ;;
-        rust)
-            pgrep -f "$RUST_APP/target/bench/debug/" || true
+        rust-release|rust-release-pool)
+            local r; r="$(cat "$RUNTIME/rust.pid" 2>/dev/null || true)"
+            alive "$r" && echo "$r" || true
             ;;
         *) echo "unknown mode: $mode" >&2; exit 2 ;;
     esac
@@ -149,7 +140,7 @@ pids_extra() {
             local p; p="$(cat "$RUNTIME/octane.pid" 2>/dev/null || true)"
             alive "$p" && echo "$p" || true
             ;;
-        rust) ;;
+        rust-release|rust-release-pool) ;;
         *) echo "unknown mode: $mode" >&2; exit 2 ;;
     esac
 }

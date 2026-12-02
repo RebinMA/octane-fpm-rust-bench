@@ -4,8 +4,9 @@ The same small Laravel JSON API, served three ways and load-tested with the same
 
 1. **PHP-FPM + nginx**: classic Laravel hosting.
 2. **Laravel Octane + FrankenPHP**: Laravel kept in memory in long-lived workers.
-3. **Laravel for Rust**, served with `laravel serve`. The Rust app is in the companion repository
-   **`laravel-rust-api`**.
+3. **Laravel for Rust**, as a `cargo build --release` binary, both with the framework's default DB pool (10) and
+   with a pool of 100. The Rust app is in the companion repository
+   **[laravel-rust-api](https://github.com/RebinMA/laravel-rust-api)**.
 
 Every version is deliberately ordinary framework code with no hand-tuning:
 
@@ -21,8 +22,8 @@ configs for all three modes, the benchmark harness and the full raw results.
 
 Load tool: [oha](https://github.com/hatoo/oha), HTTP/1.1 with keep-alive, `Accept: application/json`. For every
 endpoint and concurrency level (10, 50, 100) there is a 10 s warm-up, then 3 measured runs of 30 s each; the median
-is shown. Every one of the 81 measured runs got the expected status (200 or 201) for 100% of requests. All three
-modes ran with the identical final configuration.
+is shown. Every one of the 108 measured runs (27 per mode) got the expected status (200 or 201) for 100% of requests. All three
+modes ran with the same final application and database configuration.
 Raw oha output for each run is in [bench/results/](bench/results/); [summary.md](bench/results/summary.md) and
 [summary.csv](bench/results/summary.csv) have every run.
 
@@ -30,84 +31,91 @@ Machine: Apple M5 Pro (15 cores), 48 GB RAM, macOS 27.2. oha, the server and MyS
 
 ### Throughput (requests/second, median of 3 × 30 s runs)
 
-| Endpoint | Concurrency | PHP-FPM + nginx | Octane + FrankenPHP | Laravel for Rust | Rust vs Octane | Rust vs FPM |
-|---|---:|---:|---:|---:|---:|---:|
-| `GET /api/hello` | 10 | 9,888 | 18,572 | **84,042** | 4.5× | 8.5× |
-| `GET /api/hello` | 50 | 12,898 | 24,480 | **148,460** | 6.1× | 11.5× |
-| `GET /api/hello` | 100 | 13,357 | 25,065 | **156,195** | 6.2× | 11.7× |
-| `GET /api/products?category=books` | 10 | 3,544 | 5,104 | **37,388** | 7.3× | 10.5× |
-| `GET /api/products?category=books` | 50 | 4,423 | 5,837 | **33,716** | 5.8× | 7.6× |
-| `GET /api/products?category=books` | 100 | 4,389 | 5,820 | **31,932** | 5.5× | 7.3× |
-| `POST /api/products` | 10 | 3,962 | 7,213 | **13,972** | 1.9× | 3.5× |
-| `POST /api/products` | 50 | 5,412 | 7,918 | **13,564** | 1.7× | 2.5× |
-| `POST /api/products` | 100 | 5,324 | 8,033 | **14,292** | 1.8× | 2.7× |
+| Endpoint | Concurrency | PHP-FPM + nginx | Octane + FrankenPHP | Rust (pool 10) | Rust (pool 100) | Rust vs Octane (pool 10 / 100) | Rust vs FPM (pool 10 / 100) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `GET /api/hello` | 10 | 9,888 | 18,572 | **84,440** | **85,036** | 4.5× / 4.6× | 8.5× / 8.6× |
+| `GET /api/hello` | 50 | 12,898 | 24,480 | **148,682** | **147,827** | 6.1× / 6.0× | 11.5× / 11.5× |
+| `GET /api/hello` | 100 | 13,357 | 25,065 | **156,020** | **154,611** | 6.2× / 6.2× | 11.7× / 11.6× |
+| `GET /api/products?category=books` | 10 | 3,544 | 5,104 | **31,583** | **33,587** | 6.2× / 6.6× | 8.9× / 9.5× |
+| `GET /api/products?category=books` | 50 | 4,423 | 5,837 | **29,936** | **29,557** | 5.1× / 5.1× | 6.8× / 6.7× |
+| `GET /api/products?category=books` | 100 | 4,389 | 5,820 | **30,073** | **29,167** | 5.2× / 5.0× | 6.9× / 6.6× |
+| `POST /api/products` | 10 | 3,962 | 7,213 | **13,157** | **18,512** | 1.8× / 2.6× | 3.3× / 4.7× |
+| `POST /api/products` | 50 | 5,412 | 7,918 | **15,142** | **21,610** | 1.9× / 2.7× | 2.8× / 4.0× |
+| `POST /api/products` | 100 | 5,324 | 8,033 | **16,151** | **22,720** | 2.0× / 2.8× | 3.0× / 4.3× |
+
 
 ### Latency (p50 / p99 in ms, median of 3 runs)
 
-| Endpoint | Concurrency | PHP-FPM + nginx | Octane + FrankenPHP | Laravel for Rust |
-|---|---:|---:|---:|---:|
-| `GET /api/hello` | 10 | 1.00 / 1.30 | 0.53 / 0.82 | 0.12 / 0.19 |
-| `GET /api/hello` | 50 | 3.28 / 19.92 | 1.89 / 4.70 | 0.33 / 0.61 |
-| `GET /api/hello` | 100 | 6.86 / 26.84 | 3.79 / 8.10 | 0.62 / 1.24 |
-| `GET /api/products?category=books` | 10 | 2.79 / 3.56 | 1.93 / 2.64 | 0.26 / 0.41 |
-| `GET /api/products?category=books` | 50 | 10.99 / 20.35 | 8.46 / 12.28 | 1.07 / 26.45 |
-| `GET /api/products?category=books` | 100 | 22.31 / 33.64 | 16.98 / 21.92 | 2.19 / 32.65 |
-| `POST /api/products` | 10 | 2.49 / 3.20 | 1.33 / 1.91 | 0.51 / 7.39 |
-| `POST /api/products` | 50 | 9.08 / 13.18 | 5.17 / 24.31 | 2.34 / 24.23 |
-| `POST /api/products` | 100 | 18.38 / 26.01 | 10.09 / 48.41 | 4.60 / 56.56 |
+| Endpoint | Concurrency | PHP-FPM + nginx | Octane + FrankenPHP | Rust (pool 10) | Rust (pool 100) |
+|---|---:|---:|---:|---:|---:|
+| `GET /api/hello` | 10 | 1.00 / 1.30 | 0.53 / 0.82 | 0.11 / 0.19 | 0.11 / 0.18 |
+| `GET /api/hello` | 50 | 3.28 / 19.92 | 1.89 / 4.70 | 0.33 / 0.58 | 0.33 / 0.60 |
+| `GET /api/hello` | 100 | 6.86 / 26.84 | 3.79 / 8.10 | 0.62 / 1.25 | 0.62 / 1.30 |
+| `GET /api/products?category=books` | 10 | 2.79 / 3.56 | 1.93 / 2.64 | 0.27 / 0.58 | 0.27 / 0.42 |
+| `GET /api/products?category=books` | 50 | 10.99 / 20.35 | 8.46 / 12.28 | 1.26 / 23.23 | 1.00 / 30.07 |
+| `GET /api/products?category=books` | 100 | 22.31 / 33.64 | 16.98 / 21.92 | 2.54 / 26.05 | 2.04 / 31.11 |
+| `POST /api/products` | 10 | 2.49 / 3.20 | 1.33 / 1.91 | 0.52 / 4.98 | 0.47 / 1.80 |
+| `POST /api/products` | 50 | 9.08 / 13.18 | 5.17 / 24.31 | 2.36 / 24.09 | 1.50 / 8.79 |
+| `POST /api/products` | 100 | 18.38 / 26.01 | 10.09 / 48.41 | 4.80 / 54.37 | 3.29 / 21.32 |
 
 ### Memory (peak RSS of the server processes in MB, median of 3 runs)
 
-| Endpoint | Concurrency | PHP-FPM + nginx | Octane + FrankenPHP | Laravel for Rust |
+| Endpoint | Concurrency | PHP-FPM + nginx | Octane + FrankenPHP | Rust (pool 10) | Rust (pool 100) |
+|---|---:|---:|---:|---:|---:|
+| `GET /api/hello` | 10 | 640 | 185 | 32 | 32 |
+| `GET /api/hello` | 50 | 640 | 188 | 39 | 39 |
+| `GET /api/hello` | 100 | 640 | 189 | 43 | 43 |
+| `GET /api/products?category=books` | 10 | 781 | 234 | 54 | 53 |
+| `GET /api/products?category=books` | 50 | 781 | 260 | 57 | 65 |
+| `GET /api/products?category=books` | 100 | 781 | 264 | 82 | 72 |
+| `POST /api/products` | 10 | 804 | 264 | 81 | 73 |
+| `POST /api/products` | 50 | 804 | 264 | 80 | 74 |
+| `POST /api/products` | 100 | 804 | 264 | 80 | 75 |
+
+### Startup, size, build and code
+
+| | PHP-FPM + nginx | Octane + FrankenPHP | Rust (pool 10) | Rust (pool 100) |
 |---|---:|---:|---:|---:|
-| `GET /api/hello` | 10 | 640 | 185 | 33 |
-| `GET /api/hello` | 50 | 640 | 188 | 40 |
-| `GET /api/hello` | 100 | 640 | 189 | 43 |
-| `GET /api/products?category=books` | 10 | 781 | 234 | 53 |
-| `GET /api/products?category=books` | 50 | 781 | 260 | 66 |
-| `GET /api/products?category=books` | 100 | 781 | 264 | 83 |
-| `POST /api/products` | 10 | 804 | 264 | 84 |
-| `POST /api/products` | 50 | 804 | 264 | 85 |
-| `POST /api/products` | 100 | 804 | 264 | 86 |
-
-### Startup, size and code
-
-| | PHP-FPM + nginx | Octane + FrankenPHP | Laravel for Rust |
-|---|---:|---:|---:|
-| Startup (launch → first 200) | 161 ms | 412 ms | 801 ms |
-| Deploy size | 268M | 268M | 58M |
-| App code (lines, `wc -l`) | 571 | 571 | 430 |
-| Success rate (27 runs per mode) | 100% | 100% | 100% |
+| Startup (launch → first 200, single measurement) | 161 ms | 412 ms | 629 ms | 890 ms |
+| Deploy size | 268 MB (app + `vendor/` + FrankenPHP binary) | 268 MB | 57 MB (the binary alone) | 57 MB |
+| Clean build | n/a | n/a | 52.2 s (`cargo build --release`) | same build |
+| DB connections | 1 per FPM worker (up to 30) | 1 per worker (15) | pool of 10 (default) | pool of 100 |
+| App code (lines, `wc -l`) | 571 | 571 | 430 | 430 |
+| Success rate (27 runs per mode) | 100% | 100% | 100% | 100% |
 
 Memory for PHP-FPM is the php-fpm master and its 30 workers; nginx adds about 70 MB more and is reported separately in
 the `.rss.json` files. Summing per-process RSS counts shared pages such as OPcache once per worker, so the FPM figure
-overstates the memory it actually uses. Octane and Rust each run as one process.
+overstates the memory it actually uses. Octane and the Rust binary each run as one process.
 
 ### What the numbers say
 
 - **Framework overhead (`/api/hello`):** Octane gets about 1.9× FPM's throughput by not booting Laravel on every
-  request. Rust is another 6.1–6.2× beyond Octane at 50–100 connections, at more than 150k req/s, with
-  sub-millisecond p99 latency at 10–50 connections.
-- **Database read (`/api/products`):** Rust is 5.5–7.3× Octane and 7.3–10.5× FPM. Its p50 latency stays at
-  1–2 ms, but p99 climbs to 26–33 ms at 50–100 connections. This matches the framework's default pool of
-  **10 database connections**, where Octane has 15 (one per worker) and FPM opens up to 30, though it wasn't tested.
-  Raising `DB_MAX_CONNECTIONS` was deliberately left out, to keep framework defaults.
-- **Database write (`POST /api/products`):** the gap narrows to 1.7–1.9× Octane. Rust's throughput barely changes
-  from 10 to 100 connections (about 14k inserts/s), which suggests MySQL's single-row insert rate is the limit rather
-  than the framework. That wasn't tested either.
+  request. Rust is another 6.1–6.2× beyond Octane at 50–100 connections, at about 150k req/s, with sub-millisecond
+  p99 latency at 10–50 connections. The pool size makes no difference here, since no query runs.
+- **Database read (`/api/products`):** Rust is 5.0–6.6× Octane and 6.6–9.5× FPM, at about 30k req/s. Raising the pool from
+  10 to 100 changes throughput by only -3% to +6%, and p99 stays at 23–31 ms at 50–100 connections in
+  both modes, while p50 is 1–2.5 ms. **So the pool is not what causes this latency tail.** Something else does,
+  perhaps MySQL itself or contention between the server, MySQL and oha on the same 15 cores, but this benchmark
+  doesn't isolate it.
+- **Database write (`POST /api/products`):** this is where the pool matters. With the default 10 connections Rust
+  manages 13.2k–16.2k req/s (1.8–2.0× Octane). With 100 connections it manages
+  18.5k–22.7k req/s (+41% to +43%, now 2.6–2.8× Octane), and p99 at 100 connections drops from
+  54 ms to 21 ms. This suggests that with only 10 connections, requests queue for a free connection while other
+  inserts commit.
 - **FPM stops scaling at about 50 concurrent connections:** a static pool of 30 workers is saturated, and extra
   clients queue.
-- **Memory:** Rust uses 33–86 MB, Octane 185–264 MB, and FPM 640–804 MB (overstated, as noted above).
-- **Startup:** FPM is fastest (161 ms). Rust's 801 ms includes the `laravel serve` CLI checking the build is
-  up to date before it launches the server. The compile itself happens beforehand and isn't timed.
-- **Deploy size:** the Rust deployment (binary, `public/`, `resources/views/`, `storage/`) is 58MB. The PHP app is
-  268MB, of which 209 MB is the FrankenPHP binary (also counted for FPM, since it's the same directory) and 57 MB is
-  `vendor/`.
+- **Memory:** Rust uses 32–82 MB, Octane 185–264 MB, and FPM 640–804 MB (overstated, as noted above).
+- **Startup:** FPM is fastest (161 ms), then Octane (412 ms). The Rust binary took 629 ms and 890 ms in its two
+  modes. Each is a single measurement, so the difference between the two Rust modes is noise.
+- **Deploy size:** the Rust release binary is the entire deployment, 57 MB. Started from an empty directory with
+  only environment variables, it serves every endpoint and reads or writes no other files. The PHP app is 268 MB:
+  209 MB of FrankenPHP binary (also counted for FPM, since it's the same directory), 57 MB of `vendor/` and the app
+  itself.
 
 ### Run-to-run variation
 
 The PHP modes were benchmarked twice: first before `DB_TIMEZONE=+00:00` was added to the PHP app's MySQL connection,
-and again with the final configuration, which is the one the Rust run used. The tables above are from the re-run.
+and again with the final configuration, the one the Rust runs use. The tables above are from the re-run.
 The first run is kept in
 [bench/results-archive/2026-12-01-before-db-timezone/](bench/results-archive/2026-12-01-before-db-timezone/).
 
@@ -137,7 +145,10 @@ the difference comes from the state of the machine (background load, temperature
 Laravel sends `time_zone` inside the `SET NAMES ...` statement it already runs on each new connection, so no extra
 query is involved. Octane stayed within ±1%, except `POST` at 50 connections (−11%). Single-machine results like
 these carry roughly **±10–15% noise** between sessions, so treat small differences accordingly. The gaps between the
-three modes (2× to 13×) are far larger than that.
+modes (1.8× to 12×) are far larger than that.
+
+The first Rust run, served with `laravel serve` and not a release binary, is archived in
+[bench/results-archive/rust-dev-old/](bench/results-archive/rust-dev-old/) and isn't part of the summary.
 
 ### Reproduce
 
@@ -145,7 +156,9 @@ three modes (2× to 13×) are far larger than that.
 bench/prepare.sh                                  # production install + caches + seed
 bench/run.sh fpm    http://127.0.0.1:8081
 bench/run.sh octane http://127.0.0.1:8001
-RUST_APP=/path/to/laravel-rust-api bench/run.sh rust http://127.0.0.1:8000
+export RUST_APP=/path/to/laravel-rust-api                # default: ../laravel-rust-api
+bench/run.sh rust-release      http://127.0.0.1:8000     # builds with cargo build --release first
+bench/run.sh rust-release-pool http://127.0.0.1:8000
 ```
 
 Each mode takes about 16 minutes. The details are below.
@@ -165,7 +178,7 @@ Each mode takes about 16 minutes. The details are below.
 | Laravel | 13.45.0 |
 | Laravel Octane | 2.26.0 |
 | MySQL | 8.4.11 (Homebrew `mysql@8.4`) |
-| Laravel for Rust | `laravel-rust` 0.1.3, Laravel CLI 0.3.0 |
+| Laravel for Rust | `laravel-rust` 0.1.3, release profile (Cargo defaults) |
 | Rust | rustc 1.100.1 |
 | oha | 1.17.0 |
 
@@ -227,7 +240,8 @@ deploy/server.sh fpm start      # nginx 127.0.0.1:8080 -> php-fpm (unix socket)
 deploy/server.sh fpm stop
 deploy/server.sh octane start   # Octane + FrankenPHP on 127.0.0.1:8000
 deploy/server.sh octane stop
-deploy/server.sh rust start     # laravel serve in ../laravel-rust-api on 127.0.0.1:8000
+deploy/server.sh rust-release build   # cargo build --release in ../laravel-rust-api
+deploy/server.sh rust-release start   # target/release/laravel-rust-api on 127.0.0.1:8000
 deploy/server.sh <mode> status  # PIDs that count toward memory
 BENCH_PORT=8081 deploy/server.sh fpm start   # any other port
 ```
@@ -412,41 +426,75 @@ The Rust app must match this app on every point:
    - Timestamps: ISO-8601 UTC in Laravel's format, `2025-01-01T00:00:00.000000Z`.
    - A POST response also has all 9 keys (`description: null` if omitted).
 6. **Serving:** HTTP/1.1 with keep-alive on `127.0.0.1`. No rate limiting, auth, sessions or CSRF.
-7. **Benchmark:** the same `bench/run.sh` and `bench/summarize`. To add a mode such as `rust`,
+7. **Benchmark:** the same `bench/run.sh` and `bench/summarize`. To add a mode,
    add a case to each function in `deploy/server.sh` (`start`, `stop`, `pids`, `pids-extra`).
-   Then run `bench/run.sh rust http://127.0.0.1:<port>`. Results land in
-   `bench/results/rust/`, and the summary includes them automatically. (Done; see "Rust mode" below.)
+   Then run `bench/run.sh <mode> http://127.0.0.1:<port>`. Results land in
+   `bench/results/<mode>/`, and the summary includes them automatically. The Rust modes are described below.
 
-## Rust mode (Laravel for Rust)
+## Rust modes (Laravel for Rust)
 
-The Rust app is the companion repository `laravel-rust-api`. `deploy/server.sh` looks for it next to this
-repository (`../laravel-rust-api`), or wherever `RUST_APP=...` points. It implements the parity contract above: `src/models/product.rs`, `src/http/handlers/products.rs`, `src/routes/api.rs`, and the
-feature tests in `tests/products.rs` (`cargo test`).
+The Rust app is the companion repository [laravel-rust-api](https://github.com/RebinMA/laravel-rust-api).
+`deploy/server.sh` looks for it next to this repository (`../laravel-rust-api`), or wherever `RUST_APP=...` points.
+It implements the parity contract above in `src/models/product.rs`, `src/http/handlers/products.rs` and
+`src/routes/api.rs`, with feature tests in `tests/products.rs` (`cargo test`).
+
+### Exact build and run commands
 
 ```sh
-bench/run.sh rust http://127.0.0.1:8000
+# Build (once). Cargo's standard release profile; the app has no [profile.release] overrides.
+cd laravel-rust-api
+cargo build --release              # clean build: 52.2 s wall, 676 s CPU (cargo clean && time cargo build --release)
+
+# Run: what deploy/server.sh rust-release start does
+cd laravel-rust-api
+set -a; . ../octane-fpm-rust-bench/deploy/rust/bench.env; set +a
+APP_URL=http://127.0.0.1:8000 SERVER_HOST=127.0.0.1 SERVER_PORT=8000 \
+    ./target/release/laravel-rust-api
+
+# rust-release-pool: the same, plus
+DB_MAX_CONNECTIONS=100
 ```
 
-- **Served with `laravel serve`**. The CLI builds with Cargo's *dev* profile and runs `target/debug/<app> serve`,
-  so `deploy/server.sh` sets `CARGO_PROFILE_DEV_*` to Cargo's release values (opt-level 3, no debug
-  assertions/overflow checks/debug info, 16 codegen units, no incremental) and
-  `CARGO_TARGET_DIR=target/bench` so the developer's own debug build isn't overwritten. The compile happens in
-  an untimed `server.sh rust build` step; startup time is `laravel serve` (including its cargo up-to-date check)
-  until the first 200.
-- **Environment**: [deploy/rust/bench.env](deploy/rust/bench.env), exported by `deploy/server.sh` (process env
-  beats the Rust app's `.env`, which stays the developer's). Same `bench` database over the same Unix socket.
-  `APP_URL=http://127.0.0.1:<port>` is required: in production the framework's `TrustHosts` middleware returns
-  400 for any host other than `APP_URL`'s.
-- **Framework defaults kept**: Tokio uses one worker thread per core (15); the DB pool is the framework default of
-  10 connections (`DB_MAX_CONNECTIONS`).
-- **Memory** is the RSS of the single server process. **Deploy size** follows the framework's deployment guide:
-  the binary + `public/` + `resources/views/` + `storage/`. **LOC** counts `src/` and `database/` `.rs` files.
-- **Response parity**: `GET /api/products?category=books` bodies are byte-identical to the PHP app's after
-  sorting keys. Two adapters were needed: timestamps are serialized in Laravel PHP's
-  `2025-01-01T00:00:00.000000Z` format (the framework's default is RFC 3339 without fractions), and a missing or
-  unknown `category` returns 422 via `invalid!` (the framework's `Query<T>` would return 400 for a required
-  field). The only remaining difference: a *missing* category says "The selected category is invalid." rather
-  than "The category field is required."
+[deploy/rust/bench.env](deploy/rust/bench.env) holds the production settings: `APP_ENV=production`,
+`APP_DEBUG=false`, `LOG_LEVEL=error`, the `bench` database over `/tmp/mysql.sock`, and in-memory cache and session.
+They're exported as process environment variables, which override the Rust app's own `.env` (that file stays a
+development file and only supplies `APP_KEY`). The server prints one startup line and logs nothing per request.
+
+`APP_URL=http://127.0.0.1:<port>` is required: in production the framework's `TrustHosts` middleware returns 400 for
+any host other than `APP_URL`'s.
+
+### Database pool
+
+- **Default: 10 connections per pool.** It's set in `ConnectionConfig::from_source` (`max_connections: 10`) in
+  `laravel-rust-core-0.1.3/src/config/database.rs`, can be overridden with the `DB_MAX_CONNECTIONS` environment
+  variable (read in the same file), and is documented in the framework's `docs/database.md`: "By default, each
+  connection maintains a pool of up to 10 open connections."
+- **`rust-release-pool`** sets `DB_MAX_CONNECTIONS=100`. MySQL's `max_connections` is 151 (`SHOW VARIABLES LIKE
+  'max_connections'`), enough for the pool plus the seeding connection, so it wasn't changed.
+- Other framework defaults are kept: one Tokio worker thread per core (15), and sqlx's `+00:00` session time zone.
+
+### Measurements specific to the Rust modes
+
+- **Memory:** the RSS of the binary's single process.
+- **Startup:** from launching the binary to the first 200 from `/api/hello`. The build is done beforehand in an
+  untimed `server.sh <mode> build` step, which is a no-op when the binary is up to date.
+- **Deploy size:** the release binary (57 MB). It was verified to need no other files at runtime: copied into an
+  empty directory with only environment variables, it served all endpoints, including validation errors and
+  writes, and created no files.
+- **LOC:** `wc -l` of the `.rs` files in `src/` and `database/`. Like the PHP count, this includes skeleton files.
+
+### Response parity
+
+`GET /api/products?category=books` bodies are byte-identical to the PHP app's once keys are sorted. Two adapters
+were needed:
+
+- Timestamps are serialized in Laravel PHP's `2025-01-01T00:00:00.000000Z` format. The framework's default is
+  RFC 3339 without fractions.
+- A missing or unknown `category` returns 422 via `invalid!`. The framework's `Query<T>` would return 400 for a
+  required field.
+
+The only remaining difference: a *missing* category says "The selected category is invalid." rather than "The
+category field is required."
 
 ## Caveats
 

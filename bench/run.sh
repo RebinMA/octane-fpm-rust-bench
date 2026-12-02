@@ -207,19 +207,19 @@ if [[ "$MODE" == fpm ]]; then
     php_runtime="$(ver "${PHP_FPM_BIN:-$HOME/Library/Application Support/Herd/bin/php86-fpm}" -v)"
 elif [[ "$MODE" == octane ]]; then
     php_runtime="$(ver "$APP_ROOT/frankenphp" version)"
-elif [[ "$MODE" == rust ]]; then
-    # What the framework's deployment guide puts on a server: the binary plus public/,
-    # resources/views/ and storage/ (no target/ build cache, no node_modules).
+elif [[ "$MODE" == rust-release || "$MODE" == rust-release-pool ]]; then
+    # The release binary is the whole deployment: run from an empty directory with only
+    # environment variables, it serves every endpoint and reads/writes no other files.
     RUST_APP="${RUST_APP:-$(cd "$APP_ROOT/.." && pwd)/laravel-rust-api}"
-    rust_bin="$RUST_APP/target/bench/debug/laravel-rust-api"
-    deploy_kb=0
-    for path in "$rust_bin" "$RUST_APP/public" "$RUST_APP/resources/views" "$RUST_APP/storage"; do
-        [[ -e "$path" ]] && deploy_kb=$(( deploy_kb + $(kb "$path") ))
-    done
+    rust_bin="${RUST_BIN:-$RUST_APP/target/release/laravel-rust-api}"
+    deploy_kb=$(kb "$rust_bin")
     deploy_human="$(awk -v k="$deploy_kb" 'BEGIN { if (k >= 1048576) printf "%.1fG", k/1048576; else printf "%.0fM", k/1024 }')"
     vendor_kb=0; franken_kb=0; node_kb=0
     LOC_ROOT="$RUST_APP"; LOC_DIRS="src database"; LOC_EXT="rs"
-    php_runtime="laravel serve (release-optimized dev profile), $(grep -A1 'name = "laravel-rust"' "$RUST_APP/Cargo.lock" | tail -1 | tr -d ' "' | sed 's/version=/laravel-rust /'), $(ver rustc --version)"
+    db_pool=$([[ "$MODE" == rust-release-pool ]] && echo 100 || echo 10)
+    php_runtime="release binary (cargo build --release), DB pool $db_pool, $(grep -A1 'name = "laravel-rust"' "$RUST_APP/Cargo.lock" | tail -1 | tr -d ' "' | sed 's/version=/laravel-rust /'), $(ver rustc --version)"
+    # Measured once with: cargo clean && time cargo build --release (see README)...
+    clean_build_s="$(cat "$APP_ROOT/bench/results/rust-clean-release-build-seconds.txt" 2>/dev/null || echo null)"
 else
     php_runtime="n/a"
 fi
@@ -245,6 +245,8 @@ cat > "$OUT/meta.json" <<EOF
   "node_modules_kb": $node_kb,
   "app_loc": $loc,
   "app_loc_tool": "$loc_tool",
+  "db_max_connections": ${db_pool:-null},
+  "clean_release_build_s": ${clean_build_s:-null},
   "cpu": "$(sysctl -n machdep.cpu.brand_string)",
   "cores": $(sysctl -n hw.ncpu),
   "ram_gb": $(( $(sysctl -n hw.memsize) / 1073741824 )),
