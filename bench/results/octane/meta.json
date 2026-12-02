@@ -1,8 +1,8 @@
 {
   "mode": "octane",
   "base_url": "http://127.0.0.1:8001",
-  "recorded_at": "2026-12-01T20:58:27Z",
-  "startup_ms": 438,
+  "recorded_at": "2026-12-02T10:00:00Z",
+  "startup_ms": 412,
   "deploy_size_kb": 274760,
   "deploy_size_human": "268M",
   "vendor_kb": 58860,

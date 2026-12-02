@@ -1,8 +1,8 @@
 {
   "mode": "fpm",
   "base_url": "http://127.0.0.1:8081",
-  "recorded_at": "2026-12-01T20:42:18Z",
-  "startup_ms": 152,
+  "recorded_at": "2026-12-02T09:43:50Z",
+  "startup_ms": 161,
   "deploy_size_kb": 274760,
   "deploy_size_human": "268M",
   "vendor_kb": 58860,

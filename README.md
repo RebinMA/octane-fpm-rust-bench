@@ -21,7 +21,8 @@ configs for all three modes, the benchmark harness and the full raw results.
 
 Load tool: [oha](https://github.com/hatoo/oha), HTTP/1.1 with keep-alive, `Accept: application/json`. For every
 endpoint and concurrency level (10, 50, 100) there is a 10 s warm-up, then 3 measured runs of 30 s each; the median
-is shown. Every one of the 81 measured runs got the expected status (200 or 201) for 100% of requests.
+is shown. Every one of the 81 measured runs got the expected status (200 or 201) for 100% of requests. All three
+modes ran with the identical final configuration.
 Raw oha output for each run is in [bench/results/](bench/results/); [summary.md](bench/results/summary.md) and
 [summary.csv](bench/results/summary.csv) have every run.
 
@@ -31,49 +32,49 @@ Machine: Apple M5 Pro (15 cores), 48 GB RAM, macOS 27.2. oha, the server and MyS
 
 | Endpoint | Concurrency | PHP-FPM + nginx | Octane + FrankenPHP | Laravel for Rust | Rust vs Octane | Rust vs FPM |
 |---|---:|---:|---:|---:|---:|---:|
-| `GET /api/hello` | 10 | 9,580 | 18,556 | **84,042** | 4.5× | 8.8× |
-| `GET /api/hello` | 50 | 11,566 | 24,738 | **148,460** | 6.0× | 12.8× |
-| `GET /api/hello` | 100 | 11,701 | 25,184 | **156,195** | 6.2× | 13.3× |
-| `GET /api/products?category=books` | 10 | 3,323 | 5,139 | **37,388** | 7.3× | 11.3× |
-| `GET /api/products?category=books` | 50 | 3,760 | 5,789 | **33,716** | 5.8× | 9.0× |
-| `GET /api/products?category=books` | 100 | 3,835 | 5,813 | **31,932** | 5.5× | 8.3× |
-| `POST /api/products` | 10 | 3,832 | 7,137 | **13,972** | 2.0× | 3.6× |
-| `POST /api/products` | 50 | 4,823 | 8,929 | **13,564** | 1.5× | 2.8× |
-| `POST /api/products` | 100 | 4,894 | 8,008 | **14,292** | 1.8× | 2.9× |
+| `GET /api/hello` | 10 | 9,888 | 18,572 | **84,042** | 4.5× | 8.5× |
+| `GET /api/hello` | 50 | 12,898 | 24,480 | **148,460** | 6.1× | 11.5× |
+| `GET /api/hello` | 100 | 13,357 | 25,065 | **156,195** | 6.2× | 11.7× |
+| `GET /api/products?category=books` | 10 | 3,544 | 5,104 | **37,388** | 7.3× | 10.5× |
+| `GET /api/products?category=books` | 50 | 4,423 | 5,837 | **33,716** | 5.8× | 7.6× |
+| `GET /api/products?category=books` | 100 | 4,389 | 5,820 | **31,932** | 5.5× | 7.3× |
+| `POST /api/products` | 10 | 3,962 | 7,213 | **13,972** | 1.9× | 3.5× |
+| `POST /api/products` | 50 | 5,412 | 7,918 | **13,564** | 1.7× | 2.5× |
+| `POST /api/products` | 100 | 5,324 | 8,033 | **14,292** | 1.8× | 2.7× |
 
 ### Latency (p50 / p99 in ms, median of 3 runs)
 
 | Endpoint | Concurrency | PHP-FPM + nginx | Octane + FrankenPHP | Laravel for Rust |
 |---|---:|---:|---:|---:|
-| `GET /api/hello` | 10 | 1.02 / 1.57 | 0.53 / 0.82 | 0.12 / 0.19 |
-| `GET /api/hello` | 50 | 3.67 / 25.08 | 1.87 / 4.51 | 0.33 / 0.61 |
-| `GET /api/hello` | 100 | 7.83 / 27.95 | 3.78 / 8.12 | 0.62 / 1.24 |
-| `GET /api/products?category=books` | 10 | 2.96 / 4.05 | 1.91 / 2.67 | 0.26 / 0.41 |
-| `GET /api/products?category=books` | 50 | 12.88 / 25.07 | 8.56 / 12.18 | 1.07 / 26.45 |
-| `GET /api/products?category=books` | 100 | 25.70 / 37.66 | 16.97 / 21.72 | 2.19 / 32.65 |
-| `POST /api/products` | 10 | 2.59 / 3.21 | 1.29 / 5.46 | 0.51 / 7.39 |
-| `POST /api/products` | 50 | 10.28 / 13.97 | 4.80 / 24.00 | 2.34 / 24.23 |
-| `POST /api/products` | 100 | 19.53 / 39.03 | 9.70 / 64.38 | 4.60 / 56.56 |
+| `GET /api/hello` | 10 | 1.00 / 1.30 | 0.53 / 0.82 | 0.12 / 0.19 |
+| `GET /api/hello` | 50 | 3.28 / 19.92 | 1.89 / 4.70 | 0.33 / 0.61 |
+| `GET /api/hello` | 100 | 6.86 / 26.84 | 3.79 / 8.10 | 0.62 / 1.24 |
+| `GET /api/products?category=books` | 10 | 2.79 / 3.56 | 1.93 / 2.64 | 0.26 / 0.41 |
+| `GET /api/products?category=books` | 50 | 10.99 / 20.35 | 8.46 / 12.28 | 1.07 / 26.45 |
+| `GET /api/products?category=books` | 100 | 22.31 / 33.64 | 16.98 / 21.92 | 2.19 / 32.65 |
+| `POST /api/products` | 10 | 2.49 / 3.20 | 1.33 / 1.91 | 0.51 / 7.39 |
+| `POST /api/products` | 50 | 9.08 / 13.18 | 5.17 / 24.31 | 2.34 / 24.23 |
+| `POST /api/products` | 100 | 18.38 / 26.01 | 10.09 / 48.41 | 4.60 / 56.56 |
 
 ### Memory (peak RSS of the server processes in MB, median of 3 runs)
 
 | Endpoint | Concurrency | PHP-FPM + nginx | Octane + FrankenPHP | Laravel for Rust |
 |---|---:|---:|---:|---:|
-| `GET /api/hello` | 10 | 641 | 184 | 33 |
-| `GET /api/hello` | 50 | 641 | 186 | 40 |
-| `GET /api/hello` | 100 | 641 | 186 | 43 |
-| `GET /api/products?category=books` | 10 | 782 | 236 | 53 |
-| `GET /api/products?category=books` | 50 | 782 | 261 | 66 |
-| `GET /api/products?category=books` | 100 | 782 | 270 | 83 |
-| `POST /api/products` | 10 | 804 | 270 | 84 |
-| `POST /api/products` | 50 | 804 | 270 | 85 |
-| `POST /api/products` | 100 | 804 | 270 | 86 |
+| `GET /api/hello` | 10 | 640 | 185 | 33 |
+| `GET /api/hello` | 50 | 640 | 188 | 40 |
+| `GET /api/hello` | 100 | 640 | 189 | 43 |
+| `GET /api/products?category=books` | 10 | 781 | 234 | 53 |
+| `GET /api/products?category=books` | 50 | 781 | 260 | 66 |
+| `GET /api/products?category=books` | 100 | 781 | 264 | 83 |
+| `POST /api/products` | 10 | 804 | 264 | 84 |
+| `POST /api/products` | 50 | 804 | 264 | 85 |
+| `POST /api/products` | 100 | 804 | 264 | 86 |
 
 ### Startup, size and code
 
 | | PHP-FPM + nginx | Octane + FrankenPHP | Laravel for Rust |
 |---|---:|---:|---:|
-| Startup (launch → first 200) | 152 ms | 438 ms | 801 ms |
+| Startup (launch → first 200) | 161 ms | 412 ms | 801 ms |
 | Deploy size | 268M | 268M | 58M |
 | App code (lines, `wc -l`) | 571 | 571 | 430 |
 | Success rate (27 runs per mode) | 100% | 100% | 100% |
@@ -84,24 +85,59 @@ overstates the memory it actually uses. Octane and Rust each run as one process.
 
 ### What the numbers say
 
-- **Framework overhead (`/api/hello`):** Octane doubles FPM's throughput by not booting Laravel on every request.
-  Rust is another 6× beyond Octane, at more than 150k req/s, with sub-millisecond p99 latency at 10–50 concurrent
-  connections.
-- **Database read (`/api/products`):** Rust is 5.5–7× Octane and 8–11× FPM. Its p50 latency stays at 1–2 ms, but p99
-  climbs to 26–33 ms at 50–100 connections. This matches the framework's default pool of **10 database connections**,
-  where Octane has 15 (one per worker) and FPM opens up to 30, though it wasn't tested. Raising `DB_MAX_CONNECTIONS`
-  was deliberately left out, to keep framework defaults.
-- **Database write (`POST /api/products`):** the gap narrows to 1.5–2× Octane. Rust's throughput barely changes from
-  10 to 100 connections (about 14k inserts/s), which suggests MySQL's single-row insert rate is the limit rather than
-  the framework. That wasn't tested either.
+- **Framework overhead (`/api/hello`):** Octane gets about 1.9× FPM's throughput by not booting Laravel on every
+  request. Rust is another 6.1–6.2× beyond Octane at 50–100 connections, at more than 150k req/s, with
+  sub-millisecond p99 latency at 10–50 connections.
+- **Database read (`/api/products`):** Rust is 5.5–7.3× Octane and 7.3–10.5× FPM. Its p50 latency stays at
+  1–2 ms, but p99 climbs to 26–33 ms at 50–100 connections. This matches the framework's default pool of
+  **10 database connections**, where Octane has 15 (one per worker) and FPM opens up to 30, though it wasn't tested.
+  Raising `DB_MAX_CONNECTIONS` was deliberately left out, to keep framework defaults.
+- **Database write (`POST /api/products`):** the gap narrows to 1.7–1.9× Octane. Rust's throughput barely changes
+  from 10 to 100 connections (about 14k inserts/s), which suggests MySQL's single-row insert rate is the limit rather
+  than the framework. That wasn't tested either.
 - **FPM stops scaling at about 50 concurrent connections:** a static pool of 30 workers is saturated, and extra
   clients queue.
-- **Memory:** Rust uses 33–86 MB, Octane 184–270 MB, and FPM 641–804 MB (overstated, as noted above).
-- **Startup:** FPM is fastest (152 ms). Rust's 801 ms includes the `laravel serve` CLI checking the build is up to
-  date before it launches the server. The compile itself happens beforehand and isn't timed.
-- **Deploy size:** the Rust deployment (binary, `public/`, `resources/views/`, `storage/`) is 58 MB. The PHP app is
-  268 MB, of which 209 MB is the FrankenPHP binary (also counted for FPM, since it's the same directory) and 57 MB is
+- **Memory:** Rust uses 33–86 MB, Octane 185–264 MB, and FPM 640–804 MB (overstated, as noted above).
+- **Startup:** FPM is fastest (161 ms). Rust's 801 ms includes the `laravel serve` CLI checking the build is
+  up to date before it launches the server. The compile itself happens beforehand and isn't timed.
+- **Deploy size:** the Rust deployment (binary, `public/`, `resources/views/`, `storage/`) is 58MB. The PHP app is
+  268MB, of which 209 MB is the FrankenPHP binary (also counted for FPM, since it's the same directory) and 57 MB is
   `vendor/`.
+
+### Run-to-run variation
+
+The PHP modes were benchmarked twice: first before `DB_TIMEZONE=+00:00` was added to the PHP app's MySQL connection,
+and again with the final configuration, which is the one the Rust run used. The tables above are from the re-run.
+The first run is kept in
+[bench/results-archive/2026-12-01-before-db-timezone/](bench/results-archive/2026-12-01-before-db-timezone/).
+
+| Mode | Endpoint | Concurrency | First run (req/s) | Re-run (req/s) | Change |
+|---|---|---:|---:|---:|---:|
+| PHP-FPM | `GET /api/hello` | 10 | 9,580 | 9,888 | +3.2% |
+| PHP-FPM | `GET /api/hello` | 50 | 11,566 | 12,898 | +11.5% |
+| PHP-FPM | `GET /api/hello` | 100 | 11,701 | 13,357 | +14.1% |
+| PHP-FPM | `GET /api/products?category=books` | 10 | 3,323 | 3,544 | +6.7% |
+| PHP-FPM | `GET /api/products?category=books` | 50 | 3,760 | 4,423 | +17.6% |
+| PHP-FPM | `GET /api/products?category=books` | 100 | 3,835 | 4,389 | +14.5% |
+| PHP-FPM | `POST /api/products` | 10 | 3,832 | 3,962 | +3.4% |
+| PHP-FPM | `POST /api/products` | 50 | 4,823 | 5,412 | +12.2% |
+| PHP-FPM | `POST /api/products` | 100 | 4,894 | 5,324 | +8.8% |
+| Octane | `GET /api/hello` | 10 | 18,556 | 18,572 | +0.1% |
+| Octane | `GET /api/hello` | 50 | 24,738 | 24,480 | -1.0% |
+| Octane | `GET /api/hello` | 100 | 25,184 | 25,065 | -0.5% |
+| Octane | `GET /api/products?category=books` | 10 | 5,139 | 5,104 | -0.7% |
+| Octane | `GET /api/products?category=books` | 50 | 5,789 | 5,837 | +0.8% |
+| Octane | `GET /api/products?category=books` | 100 | 5,813 | 5,820 | +0.1% |
+| Octane | `POST /api/products` | 10 | 7,137 | 7,213 | +1.1% |
+| Octane | `POST /api/products` | 50 | 8,929 | 7,918 | -11.3% |
+| Octane | `POST /api/products` | 100 | 8,008 | 8,033 | +0.3% |
+
+FPM was 3–18% faster in the re-run on every endpoint, including `/api/hello`, which never touches the database. So
+the difference comes from the state of the machine (background load, temperature), not from the time-zone setting.
+Laravel sends `time_zone` inside the `SET NAMES ...` statement it already runs on each new connection, so no extra
+query is involved. Octane stayed within ±1%, except `POST` at 50 connections (−11%). Single-machine results like
+these carry roughly **±10–15% noise** between sessions, so treat small differences accordingly. The gaps between the
+three modes (2× to 13×) are far larger than that.
 
 ### Reproduce
 
@@ -229,7 +265,7 @@ All requests send `Accept: application/json`. The POST body is the spec's body.
 
 Once per mode it also records:
 - **Startup time:** from launching the server until the first 200 from `/api/hello`.
-- **Deploy size:** `du -sk` of the repo minus `bench/results`, `bench/.runtime` and `storage/logs`. This includes
+- **Deploy size:** `du -sk` of the repo minus `.git`, `bench/results`, `bench/results-archive`, `bench/.runtime` and `storage/logs`. This includes
   `vendor/` (no-dev) and the 209 MB `frankenphp` binary; `meta.json` breaks both out.
 - **App LOC:** `cloc` over `app/ routes/ database/` if installed, otherwise `wc -l` of the PHP files.
 
@@ -414,9 +450,7 @@ bench/run.sh rust http://127.0.0.1:8000
 
 ## Caveats
 
-- The PHP runs (FPM and Octane) were recorded before `DB_TIMEZONE=+00:00` was added to the PHP app's MySQL
-  connection; the Rust run came after. The setting is sent inside the `SET NAMES ...` statement Laravel already
-  runs on each connection, so no extra query is involved. It wasn't re-measured.
+- Results vary by roughly ±10–15% between sessions on the same machine (see [Run-to-run variation](#run-to-run-variation)).
 
 - Everything runs on one machine: oha, the server and MySQL share the 15 cores. This is
   equally true for every mode.
